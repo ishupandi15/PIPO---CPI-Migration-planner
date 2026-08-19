@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PI/PO to CPI Migration Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAFAF9; --surface:#FFFFFF; --border:#E7E4E0; --text:#1F1D1B; --text-dim:#6B6660;
+    --primary:#0066CC; --primary-soft:#E6F0FF; --green:#1E9E6B; --green-soft:#E8FAF1;
+    --amber:#C8861A; --amber-soft:#FFF6E5; --red:#D14848; --red-soft:#FDEDED;
+    --purple:#7C3AED; --teal:#0D9488; --pink:#DB2777;
+    --radius:14px;
+    font-family:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.5;}
+  a{color:var(--primary);}
+  .wrap{max-width:1400px;margin:0 auto;padding:32px 20px 80px;}
+  header{padding:20px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:5;}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;padding:0;max-width:1400px;}
+  .brand{font-family:'DM Sans',sans-serif;font-weight:800;font-size:18px;}
+  .brand span{color:var(--primary);}
+  .brand-sub{font-size:12px;color:var(--text-dim);font-weight:400;}
+  h1{font-family:'DM Sans',sans-serif;font-size:36px;margin:0 0 8px;font-weight:700;letter-spacing:-0.5px;}
+  .sub{color:var(--text-dim);font-size:14px;max-width:800px;line-height:1.55;margin:0 0 28px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;}
+  .section-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:18px;margin:0 0 16px;}
+  .grid2{display:grid;grid-template-columns:1.1fr 0.9fr;gap:20px;}
+  @media (max-width:880px){.grid2{grid-template-columns:1fr;}}
+  textarea{width:100%;min-height:140px;font-family:'DM Mono',monospace,monospace;font-size:12.5px;border:1px solid var(--border);border-radius:10px;padding:12px;resize:vertical;background:#FCFBFA;}
+  input[type=file]{font-size:12.5px;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+  button{font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;border-radius:10px;padding:10px 16px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--text);}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  button.ghost{background:transparent;}
+  button:hover{filter:brightness(0.97);}
+  .hint{font-size:12px;color:var(--text-dim);margin-top:6px;}
+
+  /* Stats grid - hero numbers */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0;}
+  @media (max-width:1000px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:600px){.stat-grid{grid-template-columns:1fr;}}
+  .stat-grid-inline{display:block;margin:0;min-width:300px;flex:0 0 300px;}
+  .stat-grid-inline .stat{height:100%;min-height:96px;}
+  @media (max-width:880px){.stat-grid-inline{flex:1 1 100%;min-width:0;}}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px;display:flex;align-items:center;gap:14px;}
+  .stat-icon{width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+  .stat-content{flex:1;}
+  .stat-value{font-family:'DM Sans',sans-serif;font-size:32px;font-weight:800;line-height:1;color:var(--primary);}
+  .stat-label{font-size:12px;color:var(--text-dim);margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;}
+
+  /* Filter section - visual chips */
+  .filter-section{margin:24px 0;padding:20px;background:var(--bg);border-radius:12px;border:1px solid var(--border);}
+  .filter-section-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px;letter-spacing:0.05em;}
+  .filter-chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .filter-chip{display:flex;align-items:center;gap:6px;padding:9px 13px;border:2px solid;border-radius:999px;cursor:pointer;transition:all 0.2s;font-size:13px;font-weight:600;background:var(--surface);}
+  .filter-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.08);}
+  .filter-chip.active{color:#fff;border-color:currentColor;}
+  .filter-chip-icon{font-size:14px;}
+
+  .filter-chip.risk-low{color:var(--green);border-color:var(--green);}
+  .filter-chip.risk-low.active{background:var(--green);color:#fff;border-color:var(--green);}
+  .filter-chip.risk-medium{color:var(--amber);border-color:var(--amber);}
+  .filter-chip.risk-medium.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+  .filter-chip.risk-high{color:var(--red);border-color:var(--red);}
+  .filter-chip.risk-high.active{background:var(--red);color:#fff;border-color:var(--red);}
+
+  .filter-chip.wave-wave1{color:var(--green);border-color:var(--green);}
+  .filter-chip.wave-wave1.active{background:var(--green);color:#fff;border-color:var(--green);}
+  .filter-chip.wave-wave2{color:var(--amber);border-color:var(--amber);}
+  .filter-chip.wave-wave2.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+  .filter-chip.wave-deep{color:var(--red);border-color:var(--red);}
+  .filter-chip.wave-deep.active{background:var(--red);color:#fff;border-color:var(--red);}
+
+  /* System landscape */
+  .system-landscape{margin-top:22px;}
+  .rb-label{font-size:11.5px;font-weight:700;letter-spacing:0.03em;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px;}
+  .landscape-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .landscape-title{font-family:'DM Sans',sans-serif;font-weight:800;font-size:21px;margin-top:2px;}
+  .landscape-stats{display:flex;gap:22px;}
+  .landscape-stats div{text-align:right;}
+  .landscape-stats b{display:block;font-family:'DM Sans',sans-serif;font-weight:800;font-size:22px;}
+  .landscape-stats span{font-size:11px;color:var(--text-dim);letter-spacing:0.03em;text-transform:uppercase;}
+  .landscape-body{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;}
+  @media (max-width:880px){.landscape-body{grid-template-columns:1fr;}}
+  .domain-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-content:start;}
+  .domain-tile{border:2px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--bg);cursor:pointer;transition:all 0.15s;}
+  .domain-tile:hover{border-color:var(--primary);}
+  .domain-tile.active{color:#fff;}
+  .domain-tile.active .domain-name{color:#fff;}
+  .domain-tile.active .domain-pct{color:rgba(255,255,255,0.85);}
+  .domain-tile.active .bl-track{background:rgba(255,255,255,0.3);}
+  .domain-tile-top{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+  .domain-tile-top .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .domain-name{font-size:12.5px;font-weight:700;}
+  .domain-count{font-family:'DM Sans',sans-serif;font-weight:800;font-size:26px;line-height:1.1;}
+  .domain-pct{font-size:11.5px;color:var(--text-dim);margin:2px 0 8px;}
+  .domain-detail{border:1px solid var(--border);border-radius:12px;padding:18px;background:var(--bg);}
+  .detail-name{font-family:'DM Sans',sans-serif;font-weight:800;font-size:20px;margin-bottom:4px;}
+  .detail-count{font-size:13px;color:var(--text);margin-bottom:10px;}
+  .detail-count .dim{color:var(--text-dim);}
+  .detail-blurb{font-size:13px;line-height:1.6;color:var(--text-dim);margin:0;}
+  .breakdown-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+  .filter-section{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--border);}
+  .filter-group{display:flex;flex-direction:column;gap:8px;}
+  .filter-group-label{font-size:11px;font-weight:700;letter-spacing:0.03em;text-transform:uppercase;color:var(--text-dim);}
+  .filter-buttons{display:flex;gap:6px;flex-wrap:wrap;}
+  .filter-btn{font-size:12px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;transition:all 0.15s;color:var(--text);}
+  .filter-btn:hover{border-color:var(--primary);}
+  .filter-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600;}
+
+  .charts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px;}
+  @media (max-width:980px){.charts-grid{grid-template-columns:1fr 1fr;}}
+  @media (max-width:660px){.charts-grid{grid-template-columns:1fr;}}
+  .chart-box{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--bg);}
+  .chart-box .rb-label{margin-bottom:10px;}
+  .donut-wrap{display:flex;align-items:center;gap:14px;}
+  .donut-wrap svg{flex-shrink:0;}
+  .legend{display:flex;flex-direction:column;gap:6px;font-size:12px;}
+  .legend-row{display:flex;align-items:center;gap:6px;}
+  .legend-row .sw{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+  .legend-row b{font-weight:700;}
+  .legend-row span.dim{color:var(--text-dim);}
+  .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;}
+  @media (max-width:880px){.dash-grid{grid-template-columns:1fr;}}
+  .barlist div.bl-row{display:grid;grid-template-columns:120px 1fr 40px;align-items:center;gap:8px;font-size:12.5px;margin-bottom:7px;}
+  .bl-track{height:8px;border-radius:6px;background:var(--bg);overflow:hidden;}
+  .bl-fill{height:100%;background:var(--primary);border-radius:6px;}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:6px 11px;border-radius:8px;white-space:nowrap;}
+  .pill.low{background:var(--green-soft);color:var(--green);}
+  .pill.low::before{content:'✓';}
+  .pill.medium{background:var(--amber-soft);color:var(--amber);}
+  .pill.medium::before{content:'⚠';}
+  .pill.high{background:var(--red-soft);color:var(--red);}
+  .pill.high::before{content:'!';}
+  .pill.wave1{background:var(--green-soft);color:var(--green);}
+  .pill.wave1::before{content:'';display:none;}
+  .pill.wave2{background:var(--amber-soft);color:var(--amber);}
+  .pill.wave2::before{content:'';display:none;}
+  .pill.deep{background:var(--red-soft);color:var(--red);}
+  .pill.deep::before{content:'';display:none;}
+  .results{margin-top:26px;display:flex;flex-direction:column;gap:12px;}
+  .result-card{border:2px solid;border-radius:var(--radius);background:var(--surface);overflow:hidden;transition:all 0.2s;}
+  .result-card.risk-low{border-color:var(--green);background:linear-gradient(135deg, #F0FDF4 0%, var(--surface) 100%);}
+  .result-card.risk-medium{border-color:var(--amber);background:linear-gradient(135deg, #FFFBEB 0%, var(--surface) 100%);}
+  .result-card.risk-high{border-color:var(--red);background:linear-gradient(135deg, #FEF2F2 0%, var(--surface) 100%);}
+  .result-card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+  .result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;}
+  .result-head-left{flex:1;}
+  .result-head h3{margin:0;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;}
+  .result-head .meta{font-size:12px;color:var(--text-dim);margin-top:4px;}
+  .result-head-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .result-body{display:none;padding:0 18px 18px;border-top:1px solid var(--border);}
+  .result-body.open{display:block;}
+  .rb-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px;}
+  @media (max-width:760px){.rb-grid{grid-template-columns:1fr;}}
+  .rb-block{font-size:13px;line-height:1.6;margin-bottom:16px;}
+  ul.checklist{margin:0;padding-left:18px;font-size:13px;line-height:1.65;}
+  ul.checklist li{margin-bottom:3px;}
+  .questions{background:var(--primary-soft);border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6;}
+  .questions ul{margin:4px 0 0;padding-left:18px;}
+  pre.jira{white-space:pre-wrap;background:#FCFBFA;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;font-family:'DM Mono',monospace,monospace;line-height:1.55;}
+  .copy-btn{font-size:11.5px;padding:5px 10px;}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:26px;}
+  .empty{text-align:center;color:var(--text-dim);padding:50px 0;font-size:14px;}
+  footer{text-align:center;color:var(--text-dim);font-size:12px;padding:30px 0 10px;}
+  .meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12px;margin-top:10px;}
+  .meta-cell{background:var(--bg);border-radius:8px;padding:8px 10px;}
+  .meta-cell b{display:block;font-weight:700;color:var(--text);}
+  .meta-cell span{color:var(--text-dim);}
+  .donut-center-label{font-family:'DM Sans',sans-serif;font-weight:800;font-size:20px;fill:var(--text);}
+  .donut-center-sub{font-size:9px;fill:var(--text-dim);}
+  .line-chart-box{margin-top:18px;}
+  .filter-active{color:var(--primary);font-weight:700;}
+
+
+  /* --- UI polish pass --- */
+  body{
+    background:
+      radial-gradient(circle at 8% 0%, rgba(0,102,204,.07), transparent 28%),
+      radial-gradient(circle at 92% 10%, rgba(124,58,237,.05), transparent 24%),
+      linear-gradient(180deg,#FBFCFE 0%,#F8F8F6 55%,#FAFAF9 100%);
+  }
+  header{box-shadow:0 8px 28px rgba(31,29,27,.05);backdrop-filter:blur(12px);background:rgba(255,255,255,.93);}
+  .brand{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.2px;}
+  .brand::before{content:'↗';display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#4F8FEA);color:#fff;font-size:17px;box-shadow:0 7px 18px rgba(0,102,204,.2);}
+  .wrap{max-width:1460px;}
+  .hero{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin:8px 0 28px;}
+  .hero-copy{max-width:850px;}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;}
+  .eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px rgba(0,102,204,.10);}
+  h1{font-size:40px;letter-spacing:-1px;line-height:1.08;margin-bottom:10px;}
+  .sub{font-size:14.5px;max-width:760px;margin-bottom:0;}
+  .hero-note{min-width:225px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.8);box-shadow:0 8px 24px rgba(31,29,27,.04);}
+  .hero-note b{display:block;font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:4px;}
+  .hero-note span{font-size:12px;color:var(--text-dim);}
+  .card{box-shadow:0 10px 28px rgba(31,29,27,.045);transition:box-shadow .2s ease,transform .2s ease,border-color .2s ease;}
+  .card:hover{box-shadow:0 14px 34px rgba(31,29,27,.065);}
+  .grid2{grid-template-columns:1.3fr .7fr;align-items:stretch;}
+  .upload-card{position:relative;overflow:hidden;}
+  .upload-card::after{content:'';position:absolute;right:-55px;top:-55px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(0,102,204,.10),transparent 68%);pointer-events:none;}
+  .section-kicker{display:flex;align-items:center;gap:9px;margin-bottom:16px;}
+  .section-step{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--primary-soft);color:var(--primary);font-weight:800;font-size:12px;}
+  .section-title{margin:0;font-size:18px;}
+  textarea{min-height:155px;border:1.5px solid var(--border);background:#FBFCFE;transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;}
+  textarea:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 4px rgba(0,102,204,.09);}
+  button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease;}
+  button:hover{filter:none;transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,29,27,.07);}
+  button.primary{background:linear-gradient(135deg,#0873DC,#005BBC);box-shadow:0 7px 18px rgba(0,102,204,.20);}
+  button.primary:hover{box-shadow:0 9px 22px rgba(0,102,204,.26);}
+  .helper-card{background:linear-gradient(145deg,#FFFFFF,#F8FBFF);}
+  .helper-list{display:grid;gap:10px;margin-top:16px;}
+  .helper-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:12px;color:var(--text-dim);}
+  .helper-item b{color:var(--text);font-size:12.5px;}
+  .helper-icon{display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:var(--primary-soft);color:var(--primary);font-weight:800;}
+  #dashboardSection>.card{padding:28px;}
+  .system-landscape{margin-top:12px;}
+  .landscape-header{padding-bottom:16px;border-bottom:1px solid var(--border);}
+  .landscape-title{font-size:24px;letter-spacing:-.35px;}
+  .landscape-stats{background:#FBFCFE;border:1px solid var(--border);border-radius:12px;padding:10px 14px;gap:18px;}
+  .domain-tiles{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .domain-tile{background:#fff;padding:15px 16px;box-shadow:0 4px 12px rgba(31,29,27,.025);}
+  .domain-tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(31,29,27,.07);}
+  .domain-detail{background:linear-gradient(145deg,#FBFCFE,#F7F9FC);}
+  .filter-section{background:linear-gradient(135deg,#FBFCFE,#F8F9FB);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:20px;align-items:center;}
+  .stat-grid-inline{min-width:265px;flex-basis:265px;}
+  .stat-grid-inline .stat{min-height:86px;box-shadow:none;background:#fff;}
+  .stat-icon{background:var(--primary-soft)!important;color:var(--primary)!important;}
+  .filter-group{min-width:220px;}
+  .filter-chip{padding:8px 13px;background:#fff;box-shadow:0 2px 7px rgba(31,29,27,.025);}
+  .filter-chip:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(31,29,27,.07);}
+  .charts-grid{gap:16px;margin-top:22px;}
+  .chart-box{background:#fff;padding:18px;border-radius:14px;box-shadow:0 6px 20px rgba(31,29,27,.03);}
+  .chart-box .rb-label{font-size:11px;letter-spacing:.08em;}
+  .dash-grid>div{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 6px 20px rgba(31,29,27,.025);}
+  .line-chart-box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:18px;box-shadow:0 6px 20px rgba(31,29,27,.025);}
+  .toolbar{position:sticky;top:77px;z-index:4;background:rgba(250,250,249,.92);backdrop-filter:blur(10px);padding:12px 0;border-bottom:1px solid rgba(231,228,224,.75);}
+  .toolbar-left{display:flex;align-items:center;gap:14px;min-width:0;}
+  .result-count-badge{font-size:11px;font-weight:800;padding:5px 9px;border-radius:999px;background:var(--primary-soft);color:var(--primary);white-space:nowrap;}
+  .search-wrap{position:relative;min-width:260px;flex:0 1 360px;}
+  .search-wrap::before{content:'⌕';position:absolute;left:12px;top:50%;transform:translateY(-52%);font-size:17px;color:var(--text-dim);}
+  #interfaceSearch{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--border);border-radius:10px;background:#fff;font:500 12.5px 'Inter',sans-serif;color:var(--text);outline:none;}
+  #interfaceSearch:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,102,204,.08);}
+  .results{gap:10px;}
+  .result-card{border-width:1px;background:#fff!important;box-shadow:0 5px 16px rgba(31,29,27,.028);position:relative;}
+  .result-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--border);}
+  .result-card.risk-low::before{background:var(--green);}.result-card.risk-medium::before{background:var(--amber);}.result-card.risk-high::before{background:var(--red);}
+  .result-card:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(31,29,27,.07);}
+  .result-head{padding:17px 20px 17px 22px;align-items:center;}
+  .result-head h3{font-size:15.5px;line-height:1.35;word-break:break-word;}
+  .result-head .meta{margin-top:6px;}
+  .result-head::after{content:'⌄';font-size:18px;color:var(--text-dim);margin-left:4px;transition:transform .2s ease;}
+  .result-body.open{padding:2px 20px 20px 22px;animation:detailIn .2s ease;}
+  @keyframes detailIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .pill{border-radius:999px;padding:6px 10px;}
+  .meta-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+  .meta-cell{background:#FBFCFE;border:1px solid var(--border);padding:10px 11px;border-radius:10px;min-width:0;}
+  .meta-cell span{display:block;overflow-wrap:anywhere;}
+  code{display:inline-block;max-width:100%;overflow-wrap:anywhere;background:#F7F9FC;border:1px solid var(--border);border-radius:7px;padding:4px 7px;color:#29415F;}
+  pre.jira,.jira{background:#FBFCFE!important;border-radius:12px!important;padding:16px!important;}
+  .rb-grid>.rb-block{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;}
+  .empty{border:1px dashed var(--border);border-radius:14px;background:rgba(255,255,255,.55);margin-top:18px;}
+  footer{opacity:.8;}
+  @media (max-width:1050px){.domain-tiles{grid-template-columns:repeat(2,1fr)}.meta-grid{grid-template-columns:repeat(3,1fr)}.hero-note{display:none}.search-wrap{min-width:220px}}
+  @media (max-width:760px){h1{font-size:32px}.hero{align-items:flex-start}.grid2{grid-template-columns:1fr}.domain-tiles{grid-template-columns:1fr}.meta-grid{grid-template-columns:repeat(2,1fr)}.toolbar{top:68px}.toolbar-left{width:100%;flex-wrap:wrap}.search-wrap{flex:1 1 100%;min-width:0}.result-head-right{display:none}.result-head{align-items:flex-start}}
+
+  /* Detail output layout fix */
+  .detail-output-grid{align-items:start;gap:16px;}
+  .detail-output-grid>.rb-block{min-width:0;margin:0;}
+  .detail-output{margin:0!important;height:auto!important;min-height:0!important;max-height:360px;overflow:auto;box-sizing:border-box;}
+  pre.detail-output{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
+  .checklist-output{font-family:'Inter',sans-serif!important;font-size:13px!important;line-height:1.65!important;}
+  .checklist-output>div:last-child{margin-bottom:0!important;}
+  @media (max-width:760px){.detail-output-grid{grid-template-columns:1fr}.detail-output{max-height:none;}}
+
+
+  /* Smart assessment + flexible upload */
+  .mapping-status{display:none;margin-top:14px;padding:13px 14px;border:1px solid #CFE1F7;border-radius:11px;background:#F6FAFF;font-size:12px;line-height:1.55;}
+  .mapping-status.show{display:block}.mapping-status strong{color:#24476B}
+  .mapping-chip{display:inline-flex;align-items:center;gap:5px;margin:5px 5px 0 0;padding:4px 8px;border-radius:999px;background:#fff;border:1px solid #DCE8F6;color:#48627D;font-size:11px;font-weight:700}
+  .mapping-chip.ok::before{content:'✓';color:var(--green)}.mapping-chip.miss::before{content:'–';color:var(--amber)}
+  .assessment-box{margin:14px 0 16px;padding:14px 15px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(135deg,#F8FBFF,#FBFCFE)}
+  .assessment-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}.assessment-title{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:800}
+  .confidence-badge{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;background:#EEF4FB;color:#41617E;white-space:nowrap}
+  .assessment-reasons{display:flex;flex-wrap:wrap;gap:7px}.reason-chip{font-size:11.5px;padding:6px 8px;border-radius:8px;background:#fff;border:1px solid var(--border);color:#4D5E6C}
+  .smart-label{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--primary)}.smart-label::before{content:'✦'}
+
+</style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">PI/PO → CPI <span>Migration Planner</span></div>
+    <div style="font-size:12px;color:var(--text-dim);">Public Portfolio Edition</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">Migration planning workspace</div>
+      <h1>PI/PO to CPI Migration Planner</h1>
+      <p class="sub">Turn your interface inventory into a clearer migration view: understand the landscape, prioritize waves, review risk, and open each interface for its migration-ready details.</p>
+      <p class="hint" style="margin-top:8px;">Public portfolio edition. Built-in sample data is synthetic; scoring is a planning aid, not an architecture approval.</p>
+    </div>
+    <div class="hero-note"><b>Built for portfolio review</b><span>Load data once, then explore by system, risk and migration wave.</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card upload-card">
+      <div class="section-kicker"><div class="section-step">1</div><div class="section-title">Interface data</div></div>
+      <textarea id="csvInput" placeholder="Paste your PI/PO interface list here (Excel: copy → paste directly)"></textarea>
+      <div class="row">
+        <input type="file" id="fileInput" accept=".csv,text/csv,.xlsx,.xls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <button class="ghost" id="loadSampleBtn">Use sample data</button>
+        <button class="primary" id="generateBtn">Generate migration plan</button>
+        <button class="ghost" id="clearBtn">Clear</button>
+      </div>
+      <p class="hint">Paste data or upload CSV/XLSX. Column names do not have to match exactly — the planner will try to understand common alternatives automatically.</p>
+      <div id="mappingStatus" class="mapping-status"></div>
+    </div>
+
+    <div class="card helper-card">
+      <div class="section-kicker"><div class="section-step">2</div><div class="section-title">Explore the portfolio</div></div>
+      <p class="hint" style="margin-top:0;">After generating the plan, use the dashboard controls to narrow down exactly what you want to review.</p>
+      <div class="helper-list">
+        <div class="helper-item"><span class="helper-icon">S</span><div><b>System / platform</b><br>Click a system tile to focus the entire dashboard.</div></div>
+        <div class="helper-item"><span class="helper-icon">R</span><div><b>Deterministic risk & wave</b><br>Each interface is scored on 8 auditable factors, then assigned to Wave 1, Wave 2 or Deep Review.</div></div>
+        <div class="helper-item"><span class="helper-icon">↳</span><div><b>Interface detail</b><br>Open any interface for naming, Jira summary and test checklist.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboardSection" style="display:none;">
+    <div class="card" style="margin-top:26px;">
+      <div class="section-title" id="dashboardTitle">Migration portfolio dashboard</div>
+
+      <!-- System landscape -->
+      <div class="system-landscape">
+        <div class="landscape-header">
+          <div>
+            <div class="rb-label" style="margin-bottom:4px;">PI / PO INTEGRATION LANDSCAPE</div>
+            <div class="landscape-title">Interfaces by System / Platform</div>
+          </div>
+          <div class="landscape-stats">
+            <div><b id="landscapeTotal">0</b><span>Interfaces</span></div>
+            <div><b id="landscapeDomainCount">0</b><span>Systems</span></div>
+          </div>
+        </div>
+        <div class="landscape-body">
+          <div class="domain-tiles" id="systemTiles"></div>
+          <div class="domain-detail" id="domainDetail"></div>
+        </div>
+        <div class="reset-filter" id="resetFilterContainer" style="display:none;">
+          <button class="ghost" id="resetFilterBtn">← Show all systems</button>
+        </div>
+        <div class="filter-section">
+          <div class="stat-grid stat-grid-inline" id="statGrid"></div>
+          <div class="filter-group">
+            <div class="filter-group-label">Risk level</div>
+            <div class="filter-buttons" id="riskFilters"></div>
+          </div>
+          <div class="filter-group">
+            <div class="filter-group-label">Migration wave</div>
+            <div class="filter-buttons" id="waveFilters"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-grid" id="donutCharts"></div>
+      <div class="dash-grid">
+        <div>
+          <div class="rb-label">Top adapters</div>
+          <div class="barlist" id="adapterBars"></div>
+        </div>
+        <div>
+          <div class="rb-label">Top modules</div>
+          <div class="barlist" id="moduleBars"></div>
+        </div>
+      </div>
+      <div class="line-chart-box">
+        <div class="rb-label">Cumulative effort by migration wave</div>
+        <div id="lineChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar" id="resultsToolbar" style="display:none;">
+    <div class="toolbar-left">
+      <div class="section-title" style="margin:0;">Per-interface migration packages</div>
+      <span class="result-count-badge" id="visibleResultCount">0 shown</span>
+      <div class="search-wrap"><input id="interfaceSearch" type="search" placeholder="Search interface, sender, receiver, module or adapter"></div>
+    </div>
+    <div class="row" style="margin:0;">
+      <button class="ghost" id="expandAllBtn">Expand all</button>
+      <button class="ghost" id="exportJsonBtn">Export JSON</button>
+      <button class="ghost" id="exportCsvBtn">Export summary CSV</button>
+    </div>
+  </div>
+
+  <div class="results" id="results"></div>
+  <div class="empty" id="emptyState">Load sample data or paste your interface list above, then click "Generate migration plan".</div>
+
+  <footer>PI/PO to CPI migration planner · Deterministic 8-factor scoring · Portfolio demonstration with synthetic sample data</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = { rows: [], packages: [], allPackages: [], selectedDomain: null, activeRisks: {}, activeWaves: {}, search: "" };
+  var PALETTE = ["#0066CC","#1E9E6B","#C8861A","#D14848","#7C3AED","#0D9488","#DB2777","#6B6660"];
+  // Public edition: group by the uploaded system/platform value instead of any employer-specific domain taxonomy.
+  function classifyDomain(raw){
+    var value = String(raw||"").trim();
+    return value || "Unspecified";
+  }
+
+  function domainColor(name){
+    var s=String(name||"Unspecified"),hash=0;
+    for(var i=0;i<s.length;i++) hash=((hash<<5)-hash)+s.charCodeAt(i);
+    return PALETTE[Math.abs(hash)%PALETTE.length];
+  }
+
+  function parseCsv(text){
+    text = String(text||"").replace(/^\uFEFF/, "");
+    if(!text.trim()) return [];
+
+    // Header rows should not contain embedded newlines, so using the first physical line
+    // is safe for delimiter detection even when later quoted cells span multiple lines.
+    var firstPhysicalLine = (text.match(/^[^\r\n]*/) || [""])[0];
+    var delimiter = firstPhysicalLine.indexOf("\t") >= 0 ? "\t" : (firstPhysicalLine.indexOf(",") >= 0 ? "," : (firstPhysicalLine.indexOf(";") >= 0 ? ";" : ","));
+    var records = parseDelimitedRecords(text, delimiter).filter(function(r){
+      return r.some(function(v){ return String(v||"").trim().length; });
+    });
+    if(!records.length) return [];
+
+    var headers = records[0].map(function(h, idx){
+      var v = String(h||"").trim();
+      return v || ("Column " + (idx+1));
+    });
+    var out = [];
+    for(var i=1;i<records.length;i++){
+      var cells = records[i];
+      var obj = {};
+      headers.forEach(function(h, idx){ obj[h] = String(cells[idx] == null ? "" : cells[idx]).trim(); });
+      out.push(obj);
+    }
+    return out;
+  }
+
+  function parseDelimitedRecords(text, delimiter){
+    var rows = [], row = [], cur = "", inQuotes = false;
+    for(var i=0;i<text.length;i++){
+      var c = text[i];
+      if(inQuotes){
+        if(c === '"'){
+          if(text[i+1] === '"'){ cur += '"'; i++; }
+          else { inQuotes = false; }
+        } else {
+          cur += c;
+        }
+      } else {
+        if(c === '"'){
+          inQuotes = true;
+        } else if(c === delimiter){
+          row.push(cur); cur = "";
+        } else if(c === "\r" || c === "\n"){
+          row.push(cur); cur = "";
+          rows.push(row); row = [];
+          if(c === "\r" && text[i+1] === "\n") i++;
+        } else {
+          cur += c;
+        }
+      }
+    }
+    row.push(cur);
+    if(row.length > 1 || row[0] !== "" || !rows.length) rows.push(row);
+    return rows;
+  }
+
+  function normHeader(s){ return String(s||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim(); }
+  var HEADER_ALIASES = {
+    scenario:["integration scenario","scenario","interface name","interface","integration name","integration","interface id","name"],
+    weight:["weight","business weight","business priority","priority weight","criticality weight","business criticality"],
+    category:["category","business category","integration category","functional category","domain category"],
+    tshirtSize:["t shirt size","tshirt size","size","complexity size","effort size","interface size"],
+    sender:["sender","source","source system","source application","sending system","from system","source app"],
+    receiver:["receiver","target","target system","target application","destination","receiving system","to system","target app"],
+    module:["module","sap module","functional module","business module"], nonSap:["non sap","nonsap","non sap flag","external","external system","third party","external flag"],
+    customerVendor:["customer vendor","customer or vendor","customer","vendor","partner","business partner"], system:["system","system domain","domain","landscape","business system","portfolio domain"],
+    adapter:["adapter used","adapter","adapters","protocol","interface type","transport","connectivity","connection type","communication channel"],
+    deltaAddition:["delta addition","delta","delta flag","incremental","incremental flag","change mode","delta processing","has transformation","has transformations","transformation delta","transformation required"],
+    messageFlows:["message flows in last 6 months","message flows","flows","message volume","volume","message count","messages","transactions","6 month flows","six month flows","traffic"],
+    integrationLogic:["integration logic","logic complexity","integration complexity","complexity logic"], transformations:["transformations","transformation complexity","mapping complexity","mapping","number of transformations","dataweave"],
+    orchestration:["orchestration","orchestration complexity","process orchestration"], businessValidation:["business validations","business validation","validation complexity","business rules"], customCode:["custom code","java coding","java code","groovy","scripting","script","udf","custom coding"]
+  };
+  function headerSimilarity(a,b){ a=normHeader(a);b=normHeader(b);if(!a||!b)return 0;if(a===b)return 1;if(a.indexOf(b)>=0||b.indexOf(a)>=0){var sh=Math.min(a.length,b.length),lo=Math.max(a.length,b.length);if(sh>=4)return .82*(sh/lo)+.18}var at=a.split(" "),bt=b.split(" "),common=at.filter(function(t){return t.length>2&&bt.indexOf(t)>=0}).length;return common/Math.max(at.length,bt.length); }
+  function smartPick(obj,canonical){ var keys=Object.keys(obj),aliases=HEADER_ALIASES[canonical]||[],bestKey="",bestScore=0;for(var i=0;i<keys.length;i++){var nk=normHeader(keys[i]);for(var j=0;j<aliases.length;j++){if(nk===normHeader(aliases[j]))return {value:obj[keys[i]],key:keys[i],score:1}}}for(var i2=0;i2<keys.length;i2++){for(var j2=0;j2<aliases.length;j2++){var sc=headerSimilarity(keys[i2],aliases[j2]);if(sc>bestScore){bestScore=sc;bestKey=keys[i2]}}}return bestScore>=.67&&bestKey?{value:obj[bestKey],key:bestKey,score:bestScore}:{value:"",key:"",score:0}; }
+  function normalizeRow(raw,idx){function v(name){return smartPick(raw,name).value||""}return {id:idx,scenario:v("scenario"),weight:v("weight"),category:v("category"),tshirtSize:v("tshirtSize"),sender:v("sender"),receiver:v("receiver"),module:v("module"),nonSap:v("nonSap"),customerVendor:v("customerVendor"),system:v("system"),adapter:v("adapter"),deltaAddition:v("deltaAddition"),messageFlows:v("messageFlows"),integrationLogic:v("integrationLogic"),transformations:v("transformations"),orchestration:v("orchestration"),businessValidation:v("businessValidation"),customCode:v("customCode"),raw:raw};}
+
+  // Deterministic connector tiers used by the 8-factor risk score.
+  var COMPLEX_ADAPTERS = ["idoc","rfc","soap","as2","edi"];
+  var STANDARD_ADAPTERS = ["jdbc","odata","amqp","jms","mail","proxy","kafka"];
+  var SIMPLE_ADAPTERS = ["sftp","ftp","file","rest","http","https"];
+  var KNOWN_ADAPTERS = COMPLEX_ADAPTERS.concat(STANDARD_ADAPTERS,SIMPLE_ADAPTERS);
+  var SIZE_EFFORT = {
+    "x-small": [2, 4],
+    small:     [2, 4],
+    medium:    [6, 12],
+    large:     [15, 25],
+    "x-large": [25, 40]
+  };
+
+  function sizeKey(size){
+    var s = String(size||"").toLowerCase().trim().replace(/[_\s]+/g,"-");
+    if(/^(xs|x-s|x-small|xsmall|extra-small|extrasmall)$/.test(s)) return "x-small";
+    if(/^(xl|x-l|x-large|xlarge|extra-large|extralarge)$/.test(s)) return "x-large";
+    if(/^(s|small)$/.test(s)) return "small";
+    if(/^(m|medium|med)$/.test(s)) return "medium";
+    if(/^(l|large)$/.test(s)) return "large";
+    return "medium";
+  }
+
+  function adapterComplexity(adapter){
+    var a = String(adapter||"").toLowerCase().trim();
+    if(!a) return "unknown";
+    for(var i=0;i<COMPLEX_ADAPTERS.length;i++){ if(a === COMPLEX_ADAPTERS[i] || a.indexOf(COMPLEX_ADAPTERS[i]) >= 0) return "complex"; }
+    for(var i2=0;i2<SIMPLE_ADAPTERS.length;i2++){ if(a === SIMPLE_ADAPTERS[i2] || a.indexOf(SIMPLE_ADAPTERS[i2]) >= 0) return "simple"; }
+    for(var i3=0;i3<STANDARD_ADAPTERS.length;i3++){ if(a === STANDARD_ADAPTERS[i3] || a.indexOf(STANDARD_ADAPTERS[i3]) >= 0) return "standard"; }
+    return "standard";
+  }
+
+  // Generic multi-value parsing deliberately does NOT split on '/'. Product names such
+  // as SAP S/4HANA and BW/4HANA contain slashes and must remain one endpoint.
+  function splitMulti(v){
+    var s=String(v||"").trim();
+    if(!s)return[];
+    return s.split(/\s*(?:;|\||\+|,|&|\band\b)\s*/i).map(function(x){return x.trim()}).filter(Boolean);
+  }
+
+  // Adapter lists sometimes use REST/SOAP. Split '/' only when both sides look like
+  // actual adapter/protocol names; otherwise preserve the value.
+  function splitAdapters(v){
+    var parts = splitMulti(v), out=[];
+    parts.forEach(function(part){
+      var slashParts = part.split("/").map(function(x){return x.trim()}).filter(Boolean);
+      var allKnown = slashParts.length > 1 && slashParts.every(function(x){
+        var n = x.toLowerCase();
+        return KNOWN_ADAPTERS.some(function(a){ return n === a || n.indexOf(a) >= 0; });
+      });
+      if(allKnown) out = out.concat(slashParts); else out.push(part);
+    });
+    return out;
+  }
+
+  function strongestAdapterComplexity(adapters){
+    var rank={unknown:0,simple:1,standard:2,complex:3};
+    if(!adapters.length) return "unknown";
+    var strongest=adapterComplexity(adapters[0]);
+    adapters.slice(1).forEach(function(a){ var c=adapterComplexity(a); if(rank[c] > rank[strongest]) strongest=c; });
+    return strongest;
+  }
+
+  function toNamingFormat(text){
+    if(!text) return "";
+    return String(text).trim().split(/[^A-Za-z0-9]+/).filter(Boolean).map(function(w){
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    }).join("");
+  }
+
+  function toSystemToken(text){
+    var token = String(text||"Unknown").toUpperCase().replace(/[^A-Z0-9]+/g, "");
+    return token || "UNKNOWN";
+  }
+
+  function generateInterfaceName(row){
+    var scenario = toNamingFormat(row.scenario || "Interface");
+    return scenario + "_" + toSystemToken(row.sender) + "_" + toSystemToken(row.receiver) + "_IF";
+  }
+
+  function generateMappingName(row){
+    var scenario = toNamingFormat(row.scenario || "Mapping");
+    return scenario + "_" + toSystemToken(row.sender) + "_" + toSystemToken(row.receiver) + "_MM";
+  }
+
+  function parseVolume(msgFlows){
+    var str=String(msgFlows||"").toLowerCase().replace(/,/g,"").trim(); if(!str)return null;
+    var m=str.match(/(\d+(?:\.\d+)?)\s*([km])?/i); if(m){var n=parseFloat(m[1]);if((m[2]||"").toLowerCase()==="k")n*=1000;if((m[2]||"").toLowerCase()==="m")n*=1000000;return Math.round(n)}
+    if(/very\s*high|large|high/.test(str))return 10000;if(/moderate|medium/.test(str))return 3000;if(/very\s*low|small|low/.test(str))return 300;return null;
+  }
+  function yesLike(v){return /^(y|yes|true|1|x)$/i.test(String(v||"").trim())}
+  function textLevel(v){
+    var s=String(v||"").toLowerCase().trim();
+    if(!s)return null;
+    if(/^(none|n\/a|na|no|not applicable)$/.test(s)) return "Low";
+    if(/critical|very high|high complexity|large mapping|large transformation|complex|\bhigh\b/.test(s))return"High";
+    if(/moderate|medium|multiple transformation|multiple mapping/.test(s))return"Medium";
+    if(/simple|low complexity|very low|low/.test(s))return"Low";
+    return null;
+  }
+  function noLike(v){return /^(n|no|false|0)$/i.test(String(v||"").trim())}
+
+  function sizeRiskPoints(size){
+    var key=sizeKey(size);
+    if(!String(size||"").trim()) return 0;
+    if(key==="large"||key==="x-large") return 2;
+    if(key==="medium") return 1;
+    return 0;
+  }
+
+  function connectorRiskPoints(adapters){
+    if(!adapters.length) return 0;
+    var strongest=strongestAdapterComplexity(adapters);
+    return strongest==="complex"?2:(strongest==="standard"?1:0);
+  }
+
+  function volumeRiskPoints(volume){
+    if(volume===null) return 0;
+    if(volume>=10000) return 2;
+    if(volume>=1000) return 1;
+    return 0;
+  }
+
+  function businessWeightPoints(weight){
+    var s=String(weight||"").toLowerCase().trim();
+    if(!s) return 0;
+    if(/critical|very high|high/.test(s)) return 2;
+    if(/medium|moderate|normal/.test(s)) return 1;
+    return 0;
+  }
+
+  function looksLikeSapEndpoint(v){
+    var s=String(v||"").toLowerCase();
+    return /\bsap\b|s\/4hana|ecc|bw\/4hana|\bmdg\b|\bewm\b|successfactors|\bariba\b/.test(s);
+  }
+
+  function externalSystemPoints(row){
+    var raw=String(row.nonSap||"").trim();
+    if(raw){
+      if(noLike(raw)||/^(internal|sap only|sap-only)$/i.test(raw)) return 0;
+      return 1;
+    }
+    var endpoints=splitMulti(row.sender).concat(splitMulti(row.receiver));
+    if(!endpoints.length) return 0;
+    return endpoints.some(function(e){return !looksLikeSapEndpoint(e)})?1:0;
+  }
+
+  function transformationDeltaPoints(row){
+    if(yesLike(row.deltaAddition)) return 1;
+    var lvl=textLevel(row.transformations);
+    return (lvl==="Medium"||lvl==="High")?1:0;
+  }
+
+  function categoryWeightPoints(row){
+    var category=String(row.category||row.module||"").trim();
+    if(!category) return 0;
+    var n=normHeader(category);
+    // Configurable high-impact business categories. Exact categories can be tailored per program.
+    return /(^| )(fi|finance|financial|payment|payments|bank|banking|treasury|grc|compliance|security|payroll|hcm|mdg|master data)( |$)/.test(n)?1:0;
+  }
+
+  function missingFieldPoints(row){
+    var count=missingFields(row).length;
+    return count>=2?2:(count===1?1:0);
+  }
+
+  function inferAssessment(row){
+    var size=sizeKey(row.tshirtSize),volume=parseVolume(row.messageFlows),adapters=splitAdapters(row.adapter);
+    var adapterClass=strongestAdapterComplexity(adapters);
+    var missing=missingFields(row),missingCount=missing.length;
+    var categoryLabel=String(row.category||row.module||"").trim();
+
+    var breakdown=[
+      {key:"size",label:"Size",points:sizeRiskPoints(row.tshirtSize),max:2,detail:row.tshirtSize?row.tshirtSize+" size":"Size not provided"},
+      {key:"connector",label:"Connector",points:connectorRiskPoints(adapters),max:2,detail:row.adapter?(row.adapter+" · "+adapterClass):"Connector not provided"},
+      {key:"volume",label:"Volume",points:volumeRiskPoints(volume),max:2,detail:volume===null?"Volume not provided":"~"+volume.toLocaleString()+" messages"},
+      {key:"external",label:"External systems",points:externalSystemPoints(row),max:1,detail:externalSystemPoints(row)?"External / non-SAP dependency":"SAP/internal path"},
+      {key:"business",label:"Business weight",points:businessWeightPoints(row.weight),max:2,detail:row.weight||"Business weight not provided"},
+      {key:"transformation",label:"Transformation delta",points:transformationDeltaPoints(row),max:1,detail:transformationDeltaPoints(row)?"Transformation/delta indicated":"No transformation/delta indicator"},
+      {key:"missing",label:"Missing fields",points:missingFieldPoints(row),max:2,detail:missingCount?missingCount+" core field"+(missingCount===1?"":"s")+" missing":"No core fields missing"},
+      {key:"category",label:"Category weight",points:categoryWeightPoints(row),max:1,detail:categoryLabel?(categoryLabel+(categoryWeightPoints(row)?" · high-impact category":" · standard category")):"Category not provided"}
+    ];
+
+    var score=breakdown.reduce(function(sum,x){return sum+x.points},0);
+    var risk=score>=7?"High":(score>=4?"Medium":"Low");
+    var compactSize=(size==="x-small"||size==="small"||size==="medium");
+    var wave=(risk==="High"||missingCount>=2)?"Deep Review":((risk==="Low"&&missingCount===0&&compactSize)?"Wave 1":"Wave 2");
+
+    var reasons=breakdown.slice().sort(function(a,b){return b.points-a.points}).filter(function(x){return x.points>0}).slice(0,4).map(function(x){return x.label+" +"+x.points+": "+x.detail});
+    if(!reasons.length) reasons.push("All scored factors are currently low/standard");
+
+    // Metadata coverage is separate from risk. Missing information is also explicitly represented
+    // by the Missing Fields factor, but coverage remains useful as a data-quality indicator.
+    var coverageFields=[
+      [row.sender,1.5],[row.receiver,1.5],[row.adapter,1.5],
+      [row.tshirtSize,1],[row.messageFlows,1],[row.weight,.75],
+      [row.system,.5],[row.module,.5],[row.category,.4],[row.deltaAddition,.5],[row.nonSap,.5],
+      [row.integrationLogic,.45],[row.transformations,.45],[row.orchestration,.45],
+      [row.businessValidation,.45],[row.customCode,.45]
+    ];
+    var coverageTotal=coverageFields.reduce(function(a,x){return a+x[1]},0);
+    var coverageKnown=coverageFields.reduce(function(a,x){return a+(String(x[0]||"").trim()?x[1]:0)},0);
+    var coveragePct=Math.round((coverageKnown/coverageTotal)*100);
+    var coverage=coveragePct>=75?"High":(coveragePct>=45?"Medium":"Low");
+    var endpointCount=Math.max(splitMulti(row.receiver).length,splitMulti(row.sender).length)||1;
+
+    return {
+      score:score,maxScore:13,risk:risk,wave:wave,scoreBreakdown:breakdown,
+      confidence:coverage,confidencePct:coveragePct,metadataCoverage:coverage,metadataCoveragePct:coveragePct,
+      reasons:reasons,unknown:missing.slice(0,4),volume:volume,
+      adapterCount:adapters.length||(row.adapter?1:0),adapterComplexity:adapterClass,
+      endpointCount:endpointCount,missingCount:missingCount
+    };
+  }
+
+  function missingFields(row){
+    var checks = [
+      ["sender", "What system/program is the sender?"],
+      ["receiver", "What system/program is the receiver?"],
+      ["adapter", "Which adapter type is used?"],
+      ["tshirtSize", "What is the T-shirt size estimate for this interface?"],
+      ["messageFlows", "What is the message volume / flow frequency?"]
+    ];
+    return checks.filter(function(c){ return !row[c[0]]; }).map(function(c){ return c[1]; });
+  }
+
+  function buildPackage(row){
+    var assessment=inferAssessment(row),size=sizeKey(row.tshirtSize),volume=assessment.volume,hasDelta=yesLike(row.deltaAddition),missing=missingFields(row),base=row.tshirtSize?(SIZE_EFFORT[size]||SIZE_EFFORT.medium):(assessment.risk==="High"?[15,25]:(assessment.risk==="Low"?[2,5]:[6,12]));
+    var complexityMult=assessment.adapterComplexity==="complex"?1.15:(assessment.adapterComplexity==="standard"?1.07:1);
+    var diversityMult=1+Math.max(0,assessment.adapterCount-1)*.12;
+    var endpointMult=1+Math.max(0,assessment.endpointCount-1)*.08;
+    var volumeMult=volume===null?1:(volume>=10000?1.15:(volume>=1000?1.05:1));
+    var low=Math.max(1,Math.round(base[0]*complexityMult*diversityMult));
+    var high=Math.max(low,Math.round(base[1]*complexityMult*diversityMult*endpointMult*volumeMult));
+    var risk=assessment.risk,priority=assessment.wave;
+    var volumeText=volume===null?"volume not provided":"~"+volume.toLocaleString()+" flows in 6mo";
+    var summary=(row.scenario?row.scenario+": ":"")+(row.sender||"Sender")+" → "+(row.receiver||"Receiver")+(row.module?" ("+row.module+")":"")+(row.adapter?" via "+row.adapter:"")+(hasDelta?", delta/incremental processing indicated":"")+". System: "+(row.system||"not provided")+". Size: "+(row.tshirtSize||"not provided")+". Volume: "+volumeText+".";
+    var checklist=[];
+    if(row.sender||row.receiver) checklist.push("Verify endpoint connectivity"+(row.sender&&row.receiver?": "+row.sender+" → "+row.receiver:""));
+    if(row.adapter) checklist.push("Validate "+row.adapter+" adapter configuration and message exchange");
+    checklist.push("Run a representative payload through the migrated iFlow and verify the receiver result");
+    if(row.module) checklist.push("Validate "+row.module+" mapping/transformation against the expected output");
+    if(hasDelta) checklist.push("Verify delta/incremental processing does not miss or duplicate records");
+    if(assessment.adapterCount>1) checklist.push("Validate each adapter path and the handoff between integration steps");
+    if(volume!==null&&volume>=10000) checklist.push("Run a volume/performance check representative of the recorded traffic");
+    return {row:row,summary:summary,risk:risk,effort:low+" to "+high+" days",effortLow:low,effortHigh:high,checklist:checklist,missing:missing,priority:priority,assessment:assessment,interfaceName:generateInterfaceName(row),mappingName:generateMappingName(row),ticket:buildTicket(row,summary,checklist,risk,priority,assessment)};
+  }
+
+  function buildTicket(row, summary, checklist, risk, priority, assessment){
+    var lines=["Summary: [MIGRATION] "+(row.scenario||((row.sender||"Interface")+" → "+(row.receiver||"CPI")))+" - "+priority,"","Interface: "+(row.sender||"TBD")+" → "+(row.receiver||"TBD")];
+    if(row.adapter) lines.push("Adapter: "+row.adapter);
+    if(row.module) lines.push("Module: "+row.module);
+    if(row.category) lines.push("Category: "+row.category);
+    if(row.system) lines.push("System: "+row.system);
+    lines.push("Risk: "+risk+" · Score: "+assessment.score+"/"+assessment.maxScore);
+    lines.push("Migration wave: "+priority);
+    lines.push("Score breakdown: "+assessment.scoreBreakdown.map(function(x){return x.label+" +"+x.points}).join("; "));
+    lines.push("Metadata coverage: "+assessment.metadataCoverage+" ("+assessment.metadataCoveragePct+"%)");
+    if(row.messageFlows) lines.push("6-month message volume: "+row.messageFlows);
+    if(yesLike(row.deltaAddition)) lines.push("Delta / transformation: Yes");
+    if(row.tshirtSize) lines.push("Size: "+row.tshirtSize);
+    if(row.weight) lines.push("Business weight: "+row.weight);
+    return lines.join("\n");
+  }
+
+  function donutChart(counts, opts){
+    opts = opts || {};
+    var entries = Object.keys(counts).map(function(k){ return [k, counts[k]]; })
+      .filter(function(e){ return e[1] > 0; })
+      .sort(function(a,b){ return b[1]-a[1]; });
+    var total = entries.reduce(function(s,e){ return s + e[1]; }, 0);
+    if(!total){ return "<div class='hint'>No data</div>"; }
+
+    var R = 50, CX = 60, CY = 60, SW = 20;
+    var circumference = 2 * Math.PI * R;
+    var cumPct = 0;
+    var segments = entries.map(function(e, i){
+      var pct = e[1] / total;
+      var dash = pct * circumference;
+      var gap = circumference - dash;
+      var offset = -cumPct * circumference;
+      cumPct += pct;
+      var color = (opts.colorMap && opts.colorMap[e[0]]) || PALETTE[i % PALETTE.length];
+      return "<circle cx='" + CX + "' cy='" + CY + "' r='" + R + "' fill='none' stroke='" + color + "' " +
+        "stroke-width='" + SW + "' stroke-dasharray='" + dash.toFixed(2) + " " + gap.toFixed(2) + "' " +
+        "stroke-dashoffset='" + offset.toFixed(2) + "'>" +
+        "<title>" + escapeHtml(e[0]) + ": " + e[1] + " (" + Math.round(pct*100) + "%)</title>" +
+        "</circle>";
+    }).join("");
+
+    var svg = "<svg width='130' height='130' viewBox='0 0 120 120'>" +
+      "<g transform='rotate(-90 60 60)'>" + segments + "</g>" +
+      "<text x='60' y='57' text-anchor='middle' class='donut-center-label'>" + total + "</text>" +
+      "<text x='60' y='71' text-anchor='middle' class='donut-center-sub'>" + (opts.centerLabel||"total") + "</text>" +
+      "</svg>";
+
+    var legend = "<div class='legend'>" + entries.map(function(e, i){
+      var color = (opts.colorMap && opts.colorMap[e[0]]) || PALETTE[i % PALETTE.length];
+      var pct = Math.round((e[1]/total)*100);
+      return "<div class='legend-row'><span class='sw' style='background:" + color + "'></span>" +
+        "<b>" + escapeHtml(e[0]) + "</b><span class='dim'>" + e[1] + " (" + pct + "%)</span></div>";
+    }).join("") + "</div>";
+
+    return "<div class='donut-wrap'>" + svg + legend + "</div>";
+  }
+
+  function lineChart(points, opts){
+    opts = opts || {};
+    if(!points.length){ return "<div class='hint'>No data</div>"; }
+    var W = 760, H = 220, padL = 50, padR = 20, padT = 20, padB = 36;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxY = Math.max.apply(null, points.map(function(p){ return p.y; })) || 1;
+    var maxX = points.length - 1 || 1;
+
+    function xPos(i){ return padL + (i/maxX) * plotW; }
+    function yPos(v){ return padT + plotH - (v/maxY) * plotH; }
+
+    var pathD = points.map(function(p, i){ return (i===0?"M":"L") + xPos(i).toFixed(1) + "," + yPos(p.y).toFixed(1); }).join(" ");
+    var areaD = pathD + " L" + xPos(points.length-1).toFixed(1) + "," + (padT+plotH) + " L" + xPos(0).toFixed(1) + "," + (padT+plotH) + " Z";
+
+    var grid = "";
+    for(var g=0; g<=4; g++){
+      var gy = padT + (plotH/4)*g;
+      var val = Math.round(maxY - (maxY/4)*g);
+      grid += "<line x1='" + padL + "' y1='" + gy + "' x2='" + (padL+plotW) + "' y2='" + gy + "' stroke='#E7E4E0' stroke-width='1'/>";
+      grid += "<text x='" + (padL-8) + "' y='" + (gy+4) + "' text-anchor='end' font-size='10' fill='#6B6660'>" + val + "</text>";
+    }
+
+    var boundaries = "";
+    var priorBoundaryX = null;
+    (opts.boundaries || []).forEach(function(b, bi){
+      var bx = xPos(b.index);
+      var closeToPrior = priorBoundaryX !== null && Math.abs(bx - priorBoundaryX) < 70;
+      var labelY = closeToPrior ? (padT + 10) : (padT - 6);
+      var labelX = closeToPrior ? (bx + 8) : bx;
+      var anchor = closeToPrior ? "start" : "middle";
+      boundaries += "<line x1='" + bx + "' y1='" + padT + "' x2='" + bx + "' y2='" + (padT+plotH) + "' stroke='#C8861A' stroke-width='1.5' stroke-dasharray='4 3'/>";
+      boundaries += "<text x='" + labelX + "' y='" + labelY + "' text-anchor='" + anchor + "' font-size='10' font-weight='700' fill='#C8861A'>" + escapeHtml(b.label) + "</text>";
+      priorBoundaryX = bx;
+    });
+
+    var dots = points.map(function(p, i){
+      return "<circle class='line-tooltip-pt' cx='" + xPos(i).toFixed(1) + "' cy='" + yPos(p.y).toFixed(1) + "' r='3.5' fill='#0066CC'>" +
+        "<title>" + escapeHtml(p.label) + ": " + p.y + " cumulative days</title></circle>";
+    }).join("");
+
+    return "<svg width='100%' height='" + H + "' viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='xMinYMin meet'>" +
+      grid +
+      "<path d='" + areaD + "' fill='#0066CC' fill-opacity='0.08' stroke='none'/>" +
+      "<path d='" + pathD + "' fill='none' stroke='#0066CC' stroke-width='2.5'/>" +
+      boundaries +
+      dots +
+      "<text x='" + (padL+plotW/2) + "' y='" + (H-4) + "' text-anchor='middle' font-size='10' fill='#6B6660'>Interfaces ordered by migration wave →</text>" +
+      "</svg>";
+  }
+
+  function filterPackages(packages, domain, activeRisks, activeWaves){
+    var filtered = packages;
+    if(domain){
+      filtered = filtered.filter(function(p){ return classifyDomain(p.row.system) === domain; });
+    }
+    var hasRiskFilters = Object.keys(activeRisks).some(function(k){ return activeRisks[k]; });
+    if(hasRiskFilters){
+      filtered = filtered.filter(function(p){ return activeRisks[p.risk]; });
+    }
+    var hasWaveFilters = Object.keys(activeWaves).some(function(k){ return activeWaves[k]; });
+    if(hasWaveFilters){
+      filtered = filtered.filter(function(p){ return activeWaves[p.priority]; });
+    }
+    if(state.search){
+      var q = state.search.toLowerCase();
+      filtered = filtered.filter(function(p){
+        return [p.row.scenario,p.row.sender,p.row.receiver,p.row.module,p.row.adapter,p.row.system,p.priority,p.risk]
+          .join(" ").toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    return filtered;
+  }
+
+  function render(packages){
+    state.allPackages = packages;
+    var filtered = filterPackages(packages, state.selectedDomain, state.activeRisks, state.activeWaves);
+    state.packages = filtered;
+    var countEl = document.getElementById("visibleResultCount");
+    if(countEl) countEl.textContent = filtered.length + " shown";
+
+    var empty = document.getElementById("emptyState");
+    var hasData = packages.length > 0;
+    var hasMatches = filtered.length > 0;
+    empty.style.display = (!hasData || !hasMatches) ? "block" : "none";
+    empty.textContent = !hasData
+      ? 'Load sample data or paste your interface list above, then click "Generate migration plan".'
+      : "No interfaces match the current filters or search.";
+
+    document.getElementById("resultsToolbar").style.display = hasData ? "flex" : "none";
+    document.getElementById("dashboardSection").style.display = hasData ? "block" : "none";
+
+    if(hasData){
+      renderSystemLandscape(packages);
+      renderFilters();
+      renderDashboard(filtered);
+      renderResults(filtered);
+      var title = document.getElementById("dashboardTitle");
+      if(state.selectedDomain){
+        title.textContent = "Migration portfolio dashboard — filtering by: " + state.selectedDomain;
+        title.className = "section-title filter-active";
+      } else {
+        title.textContent = "Migration portfolio dashboard";
+        title.className = "section-title";
+      }
+    } else {
+      renderResults([]);
+    }
+  }
+
+  function renderSystemLandscape(packages){
+    var total = packages.length;
+    var byDomain = {};
+    var rawByDomain = {};
+    packages.forEach(function(p){
+      var raw = p.row.system || "Unspecified";
+      var domain = classifyDomain(raw);
+      byDomain[domain] = (byDomain[domain] || 0) + 1;
+      rawByDomain[domain] = rawByDomain[domain] || {};
+      rawByDomain[domain][raw] = (rawByDomain[domain][raw] || 0) + 1;
+    });
+
+    var domainsSorted = Object.keys(byDomain).sort(function(a,b){
+      var aEnd = /^(unknown|unspecified)$/i.test(a);
+      var bEnd = /^(unknown|unspecified)$/i.test(b);
+      if(aEnd !== bEnd) return aEnd ? 1 : -1;
+      return byDomain[b] - byDomain[a];
+    });
+
+    document.getElementById("landscapeTotal").textContent = total;
+    document.getElementById("landscapeDomainCount").textContent = domainsSorted.length;
+
+    var tilesHtml = domainsSorted.map(function(d){
+      var count = byDomain[d];
+      var pct = total ? Math.round((count/total)*100) : 0;
+      var color = domainColor(d);
+      var isActive = state.selectedDomain === d;
+      return "<div class='domain-tile " + (isActive ? "active" : "") + "' data-domain='" + escapeHtml(d) + "' style='" +
+        (isActive ? "border-color:" + color + ";background:" + color + ";" : "") + "'>" +
+        "<div class='domain-tile-top'><span class='dot' style='background:" + (isActive ? "#fff" : color) + "'></span>" +
+        "<span class='domain-name'>" + escapeHtml(d) + "</span></div>" +
+        "<div class='domain-count'>" + count + "</div>" +
+        "<div class='domain-pct'>" + pct + "% of total</div>" +
+        "<div class='bl-track'><div class='bl-fill' style='width:" + pct + "%;background:" + (isActive ? "#fff" : color) + "'></div></div>" +
+        "</div>";
+    }).join("");
+
+    var container = document.getElementById("systemTiles");
+    container.innerHTML = tilesHtml;
+
+    container.querySelectorAll(".domain-tile").forEach(function(tile){
+      tile.addEventListener("click", function(){
+        var d = tile.getAttribute("data-domain");
+        state.selectedDomain = (state.selectedDomain === d) ? null : d;
+        render(state.allPackages);
+      });
+    });
+
+    var resetContainer = document.getElementById("resetFilterContainer");
+    resetContainer.style.display = state.selectedDomain ? "block" : "none";
+
+    renderDomainDetail(byDomain, rawByDomain, total);
+  }
+
+  function renderDomainDetail(byDomain, rawByDomain, total){
+    var panel = document.getElementById("domainDetail");
+    var d = state.selectedDomain;
+    if(!d){
+      panel.innerHTML = "<div class='rb-label'>Selected system / platform</div>" +
+        "<p class='detail-blurb'>Click a system tile to see its interface breakdown and how it compares with the rest of the portfolio.</p>";
+      return;
+    }
+    var count = byDomain[d] || 0;
+    var pct = total ? Math.round((count/total)*100) : 0;
+    var color = domainColor(d);
+    var raws = rawByDomain[d] || {};
+    var rawEntries = Object.keys(raws).map(function(k){ return [k, raws[k]]; }).sort(function(a,b){
+      var aEnd = /^(unknown|unspecified)$/i.test(a[0]);
+      var bEnd = /^(unknown|unspecified)$/i.test(b[0]);
+      if(aEnd !== bEnd) return aEnd ? 1 : -1;
+      return b[1]-a[1];
+    });
+    var maxRaw = rawEntries.length ? rawEntries[0][1] : 1;
+    var domainPkgs = state.allPackages.filter(function(p){ return classifyDomain(p.row.system) === d; });
+    var blurb = buildDomainBlurb(d, domainPkgs);
+
+    panel.innerHTML =
+      "<div class='rb-label'>Selected system / platform</div>" +
+      "<div class='detail-name' style='color:" + color + "'>" + escapeHtml(d) + "</div>" +
+      "<div class='detail-count'>" + count + " interfaces <span class='dim'>· " + pct + "% of total</span></div>" +
+      "<p class='detail-blurb'>" + escapeHtml(blurb) + "</p>" +
+      "<div class='rb-label' style='margin-top:16px;'>What's inside</div>" +
+      "<div class='breakdown-list'>" + rawEntries.map(function(e){
+        var p2 = Math.round((e[1]/maxRaw)*100);
+        return "<div class='bl-row' style='grid-template-columns:1fr 1fr 30px;'><div>" + escapeHtml(e[0]) + "</div>" +
+          "<div class='bl-track'><div class='bl-fill' style='width:" + p2 + "%;background:" + color + "'></div></div>" +
+          "<div>" + e[1] + "</div></div>";
+      }).join("") + "</div>";
+  }
+
+  function renderFilters(){
+    var riskContainer = document.getElementById("riskFilters");
+    var waveContainer = document.getElementById("waveFilters");
+    var riskIcons = {Low:"✓", Medium:"⚠", High:"!"};
+    var waveIcons = {"Wave 1":"", "Wave 2":"", "Deep Review":""};
+
+    riskContainer.innerHTML = ["Low","Medium","High"].map(function(r){
+      var isActive = state.activeRisks[r];
+      var clsName = "filter-chip risk-" + r.toLowerCase() + (isActive ? " active" : "");
+      return "<div class='" + clsName + "' data-risk='" + r + "'><span class='filter-chip-icon'>" + riskIcons[r] + "</span>" + r + "</div>";
+    }).join("");
+    waveContainer.innerHTML = ["Wave 1","Wave 2","Deep Review"].map(function(w){
+      var isActive = state.activeWaves[w];
+      var waveKey = w === "Wave 1" ? "wave1" : (w === "Wave 2" ? "wave2" : "deep");
+      var clsName = "filter-chip wave-" + waveKey + (isActive ? " active" : "");
+      return "<div class='" + clsName + "' data-wave='" + w + "'>" + w + "</div>";
+    }).join("");
+
+    riskContainer.querySelectorAll(".filter-chip").forEach(function(chip){
+      chip.addEventListener("click", function(e){
+        e.stopPropagation();
+        var r = chip.getAttribute("data-risk");
+        state.activeRisks[r] = !state.activeRisks[r];
+        render(state.allPackages);
+      });
+    });
+    waveContainer.querySelectorAll(".filter-chip").forEach(function(chip){
+      chip.addEventListener("click", function(e){
+        e.stopPropagation();
+        var w = chip.getAttribute("data-wave");
+        state.activeWaves[w] = !state.activeWaves[w];
+        render(state.allPackages);
+      });
+    });
+  }
+
+  function buildDomainBlurb(domain, pkgs){
+    if(!pkgs.length) return "No interfaces currently map to this domain.";
+    var byAdapter = {}, byModule = {}, highRisk = 0;
+    pkgs.forEach(function(p){
+      var ad = p.row.adapter || "Unknown"; byAdapter[ad] = (byAdapter[ad]||0) + 1;
+      var mod = p.row.module || "Unknown"; byModule[mod] = (byModule[mod]||0) + 1;
+      if(p.risk === "High") highRisk++;
+    });
+    var topAdapter = Object.keys(byAdapter).sort(function(a,b){ return byAdapter[b]-byAdapter[a]; })[0];
+    var topModule = Object.keys(byModule).sort(function(a,b){ return byModule[b]-byModule[a]; })[0];
+    return domain + " covers " + pkgs.length + " interface" + (pkgs.length === 1 ? "" : "s") +
+      ", most commonly using " + topAdapter + " adapters in the " + topModule + " module. " +
+      highRisk + " " + (highRisk === 1 ? "interface is" : "interfaces are") + " flagged High risk and will need closer review before migration.";
+  }
+
+  function renderDashboard(pkgs){
+    var total = pkgs.length;
+    var byAdapter = {}, byModule = {}, byRisk = {}, byWave = {};
+    var missingCount = 0, highRisk = 0, wave1 = 0, wave2 = 0, deep = 0;
+    var totalVolume = 0;
+
+    pkgs.forEach(function(p){
+      var ad = p.row.adapter || "Unknown";
+      byAdapter[ad] = (byAdapter[ad]||0) + 1;
+      var mod = p.row.module || "Unknown";
+      byModule[mod] = (byModule[mod]||0) + 1;
+      byRisk[p.risk] = (byRisk[p.risk]||0) + 1;
+      byWave[p.priority] = (byWave[p.priority]||0) + 1;
+      totalVolume += (parseVolume(p.row.messageFlows) || 0);
+      if(p.missing.length) missingCount++;
+      if(p.risk === "High") highRisk++;
+      if(p.priority === "Wave 1") wave1++;
+      if(p.priority === "Wave 2") wave2++;
+      if(p.priority === "Deep Review") deep++;
+    });
+
+    var statGrid = document.getElementById("statGrid");
+    statGrid.innerHTML = "";
+    [
+      [total, "Total Interfaces", "📋", "var(--primary)"]
+    ].forEach(function(s){
+      var el = document.createElement("div");
+      el.className = "stat";
+      el.innerHTML = "<div class='stat-icon' style='background:" + s[3] + "15;color:" + s[3] + ";'>" + s[2] + "</div>" +
+        "<div class='stat-content'><div class='stat-value'>" + s[0] + "</div><div class='stat-label'>" + s[1] + "</div></div>";
+      statGrid.appendChild(el);
+    });
+
+    var donutContainer = document.getElementById("donutCharts");
+    var riskColors = { "Low": "#1E9E6B", "Medium": "#C8861A", "High": "#D14848" };
+    var waveColors = { "Wave 1": "#1E9E6B", "Wave 2": "#C8861A", "Deep Review": "#D14848" };
+    donutContainer.innerHTML =
+      "<div class='chart-box'><div class='rb-label'>Risk distribution</div>" + donutChart(byRisk, { colorMap: riskColors, centerLabel: "risk" }) + "</div>" +
+      "<div class='chart-box'><div class='rb-label'>Migration waves</div>" + donutChart(byWave, { colorMap: waveColors, centerLabel: "waves" }) + "</div>" +
+      "<div class='chart-box'><div class='rb-label'>Message Volume</div><div style='text-align:center;'><span style='font-family:DM Sans;font-weight:800;font-size:32px;'>" + Math.round(totalVolume/1000) + "k</span><div style='font-size:12px;color:#6B6660;margin-top:6px;'>total flows in last 6 months</div></div></div>";
+
+    renderBars("adapterBars", byAdapter, total);
+    renderBars("moduleBars", byModule, total);
+
+    var waveOrder = { "Wave 1": 0, "Wave 2": 1, "Deep Review": 2 };
+    var sorted = pkgs.slice().sort(function(a,b){
+      var wa = waveOrder[a.priority], wb = waveOrder[b.priority];
+      if(wa !== wb) return wa - wb;
+      return ((a.effortLow+a.effortHigh)/2) - ((b.effortLow+b.effortHigh)/2);
+    });
+    var cum = 0;
+    var points = sorted.map(function(p){
+      cum += (p.effortLow + p.effortHigh) / 2;
+      return { y: Math.round(cum), label: (p.row.sender||"?") + "→" + (p.row.receiver||"?") };
+    });
+    var boundaries = [];
+    var seen = {};
+    sorted.forEach(function(p, i){
+      if(!seen[p.priority]){ seen[p.priority] = true; boundaries.push({ index: i, label: p.priority }); }
+    });
+    document.getElementById("lineChart").innerHTML = lineChart(points, { boundaries: boundaries });
+  }
+
+  function renderBars(elId, counts, total){
+    var el = document.getElementById(elId);
+    el.innerHTML = "";
+    var allEntries = Object.keys(counts).map(function(k){ return [k, counts[k]]; });
+    var knownEntries = allEntries.filter(function(e){ return !/^(unknown|unspecified)$/i.test(String(e[0]).trim()); })
+      .sort(function(a,b){ return b[1]-a[1]; });
+    var unknownEntries = allEntries.filter(function(e){ return /^(unknown|unspecified)$/i.test(String(e[0]).trim()); })
+      .sort(function(a,b){ return b[1]-a[1]; });
+    var entries = knownEntries.slice(0, Math.max(0, 6 - unknownEntries.length)).concat(unknownEntries).slice(0, 6);
+    if(!entries.length){ el.innerHTML = "<div class='hint'>No data</div>"; return; }
+    var max = entries[0][1];
+    entries.forEach(function(e, i){
+      var row = document.createElement("div");
+      row.className = "bl-row";
+      var pct = Math.max(6, Math.round((e[1]/max)*100));
+      var color = PALETTE[i % PALETTE.length];
+      row.innerHTML = "<div>" + escapeHtml(e[0]) + "</div>" +
+        "<div class='bl-track'><div class='bl-fill' style='width:" + pct + "%;background:" + color + "'></div></div>" +
+        "<div>" + e[1] + "</div>";
+      el.appendChild(row);
+    });
+  }
+
+  function riskPillClass(risk){ return risk === "High" ? "high" : (risk === "Medium" ? "medium" : "low"); }
+  function wavePillClass(p){ return p === "Wave 1" ? "wave1" : (p === "Wave 2" ? "wave2" : "deep"); }
+
+  function renderResults(pkgs){
+    var container = document.getElementById("results");
+    container.innerHTML = "";
+    pkgs.forEach(function(p, i){
+      var card = document.createElement("div");
+      card.className = "result-card risk-" + p.risk.toLowerCase();
+
+      var head = document.createElement("div");
+      head.className = "result-head";
+      head.innerHTML =
+        "<div class='result-head-left'><h3>" + escapeHtml(p.row.scenario || ((p.row.sender || "Interface") + " → " + (p.row.receiver || "Receiver"))) + "</h3>" +
+        "<div class='meta'>" + escapeHtml((p.row.sender || "Sender?") + " → " + (p.row.receiver || "Receiver?")) + " · " +
+        escapeHtml(p.row.module || "Module?") + " · " + escapeHtml(p.row.adapter || "Adapter?") + " · " + escapeHtml(p.row.tshirtSize || "Size?") +
+        " · " + p.effort + "</div></div>" +
+        "<div class='result-head-right'>" +
+        "<span class='pill " + riskPillClass(p.risk) + "' title='" + escapeHtml(p.assessment.reasons.join(" · ")) + "'>" + p.risk + "</span>" +
+        "<span class='pill " + wavePillClass(p.priority) + "' title='Recommended from deterministic risk score + missing-field/size rules'>" + p.priority + "</span>" +
+        "</div>";
+
+      var body = document.createElement("div");
+      body.className = "result-body";
+      body.innerHTML = buildResultBodyHtml(p, i);
+
+      head.addEventListener("click", function(){ body.classList.toggle("open"); });
+      card.appendChild(head);
+      card.appendChild(body);
+      container.appendChild(card);
+    });
+
+    container.querySelectorAll("[data-copy-ticket]").forEach(function(btn){
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        var idx = +btn.getAttribute("data-copy-ticket");
+        var old = btn.textContent;
+        copyText(state.packages[idx].ticket).then(function(){
+          btn.textContent = "Copied!";
+          setTimeout(function(){ btn.textContent = old; }, 1200);
+        }).catch(function(){
+          btn.textContent = "Copy failed";
+          setTimeout(function(){ btn.textContent = old; }, 1600);
+        });
+      });
+    });
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && window.isSecureContext){
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function(resolve,reject){
+      try{
+        var ta=document.createElement("textarea");
+        ta.value=text;
+        ta.setAttribute("readonly","");
+        ta.style.position="fixed";
+        ta.style.left="-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok=document.execCommand("copy");
+        document.body.removeChild(ta);
+        if(ok) resolve(); else reject(new Error("copy command failed"));
+      }catch(err){ reject(err); }
+    });
+  }
+
+  function buildResultBodyHtml(p, idx){
+    var facts = [
+      ["Sender", p.row.sender], ["Receiver", p.row.receiver], ["Adapter", p.row.adapter],
+      ["T-Shirt Size", p.row.tshirtSize], ["Weight", p.row.weight], ["Category", p.row.category], ["System", p.row.system], ["Module", p.row.module]
+    ].filter(function(x){ return x[1]; });
+    return (
+      "<div class='rb-block'>" +
+        "<div class='rb-label'>Summary</div>" +
+        "<div style='font-size:13px;line-height:1.65;margin-bottom:12px;'>" + escapeHtml(p.summary) + "</div>" +
+        "<div class='meta-grid'>" + facts.map(function(x){ return "<div class='meta-cell'><b>" + escapeHtml(x[0]) + "</b><span>" + escapeHtml(x[1]) + "</span></div>"; }).join("") + "</div>" +
+        "<div class='assessment-box'><div class='assessment-head'><div><span class='smart-label'>Deterministic risk score</span><div class='assessment-title'>" + p.assessment.score + "/" + p.assessment.maxScore + " · " + escapeHtml(p.risk) + " · " + escapeHtml(p.priority) + "</div></div><span class='confidence-badge'>" + escapeHtml(p.assessment.metadataCoverage) + " metadata coverage · " + p.assessment.metadataCoveragePct + "%</span></div><div class='assessment-reasons'>" + p.assessment.scoreBreakdown.map(function(x){ return "<span class='reason-chip' title='" + escapeHtml(x.detail) + "'>" + escapeHtml(x.label) + " <b>+" + x.points + "</b></span>"; }).join("") + "</div>" + "</div>" +
+      "</div>" +
+      "<div class='rb-block'>" +
+        "<div class='rb-label'>Suggested Naming Convention</div>" +
+        "<div style='font-size:12px;line-height:1.7;'><b>iFlow Name:</b><br><code>" + escapeHtml(p.interfaceName) + "</code><br><br>" +
+        "<b>Mapping Name:</b><br><code>" + escapeHtml(p.mappingName) + "</code></div>" +
+      "</div>" +
+      "<div class='rb-grid detail-output-grid'>" +
+        "<div class='rb-block' style='margin:0;'>" +
+          "<div class='rb-label' style='display:flex;justify-content:space-between;align-items:center;'>Jira summary" +
+          "<button class='ghost copy-btn' data-copy-ticket='" + idx + "'>Copy</button></div>" +
+          "<pre class='jira detail-output'>" + escapeHtml(p.ticket) + "</pre>" +
+        "</div>" +
+        "<div class='rb-block' style='margin:0;'>" +
+          "<div class='rb-label'>Test checklist</div>" +
+          "<div class='jira detail-output checklist-output'>" +
+            p.checklist.map(function(c){ return "<div style='margin-bottom:10px;'>☐ " + escapeHtml(c) + "</div>"; }).join("") +
+          "</div>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function escapeHtml(s){
+    return String(s||"").replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function getMappingPreview(rawRows){
+    if(!rawRows||!rawRows.length)return{found:[],missing:[]};
+    var sample=rawRows[0],wanted=[["scenario","Interface"],["sender","Sender"],["receiver","Receiver"],["adapter","Adapter"],["tshirtSize","Size"],["messageFlows","Volume"],["module","Module"],["category","Category"],["system","System"],["weight","Weight"]],found=[],missing=[];
+    wanted.forEach(function(x){var hit=smartPick(sample,x[0]);if(hit.key)found.push(x[1]+" ← "+hit.key);else missing.push(x[1])});
+    return{found:found,missing:missing};
+  }
+  function showMappingStatus(rawRows,sourceLabel){
+    var el=document.getElementById("mappingStatus");if(!el)return;
+    var p=getMappingPreview(rawRows),out="<strong>"+escapeHtml(sourceLabel||"Data")+" understood</strong>";
+    if(p.found.length){
+      out+="<br>"+p.found.map(function(x){return"<span class='mapping-chip ok'>"+escapeHtml(x)+"</span>"}).join("");
+    } else {
+      out+="<br><span style='display:inline-block;margin-top:7px;color:var(--text-dim);'>No familiar column names were detected. Try common labels such as Interface, Sender, Receiver, Adapter, Size, Volume, Module or System.</span>";
+    }
+    el.innerHTML=out;el.classList.add("show");
+  }
+  function rowsToTsv(rawRows){
+    if(!rawRows.length)return"";
+    var headers=Object.keys(rawRows[0]);
+    function cell(v){
+      var x=String(v==null?"":v);
+      return /[\t\r\n"]/.test(x) ? '"'+x.replace(/"/g,'""')+'"' : x;
+    }
+    var lines=[headers.map(cell).join("\t")];
+    rawRows.forEach(function(r){lines.push(headers.map(function(h){return cell(r[h])}).join("\t"))});
+    return lines.join("\n");
+  }
+  function excelRowsToObjects(matrix){if(!matrix||!matrix.length)return[];var aliasHeaders=[];Object.keys(HEADER_ALIASES).forEach(function(k){aliasHeaders=aliasHeaders.concat(HEADER_ALIASES[k])});var bestRow=0,bestScore=-1;for(var r=0;r<Math.min(15,matrix.length);r++){var score=0;(matrix[r]||[]).forEach(function(cell){var c=String(cell||"").trim();if(!c)return;var best=0;aliasHeaders.forEach(function(a){best=Math.max(best,headerSimilarity(c,a))});if(best>=.67)score++});if(score>bestScore){bestScore=score;bestRow=r}}var headers=(matrix[bestRow]||[]).map(function(h,i){var s=String(h||"").trim();return s||("Column "+(i+1))}),out=[];for(var i=bestRow+1;i<matrix.length;i++){var vals=matrix[i]||[];if(!vals.some(function(v){return String(v||"").trim()}))continue;var obj={};headers.forEach(function(h,idx){obj[h]=vals[idx]==null?"":String(vals[idx]).trim()});out.push(obj)}return out}
+
+  function randomChoice(arr){
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function randomInt(min,max){
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function generateSampleRows(count){
+    var scenarios = [
+      ["Supplier Confirmation","MM"],
+      ["CRM Account Sync","CRM"],
+      ["Payment Confirmation","FI"],
+      ["Production Order Update","PP"],
+      ["Customer Master Update","MDG"],
+      ["Goods Receipt Notification","MM"],
+      ["Material Master Replication","MM"],
+      ["Expense Report Integration","FI"],
+      ["Warehouse Stock Transfer","EWM"],
+      ["Sales Order Creation","SD"],
+      ["Pricing Condition Sync","SD"],
+      ["Forecast Data Upload","IBP"],
+      ["Bank Statement Import","FI"],
+      ["Asset Master Update","FI-AA"],
+      ["Purchase Order Sync","MM"],
+      ["Inventory Update","MM"],
+      ["Shipment Status","TM"],
+      ["Work Order Integration","PM"],
+      ["Quality Inspection Result","QM"],
+      ["Employee Master Sync","HCM"],
+      ["Product Availability Check","ATP"],
+      ["Invoice Processing","FI"],
+      ["Delivery Confirmation","SD"],
+      ["eCommerce Order Integration","SD"],
+      ["Vendor Master Update","MDG"]
+    ];
+
+    var platforms = [
+      "SAP S/4HANA","SAP ECC","SAP BW/4HANA","SAP EWM","SAP MDG",
+      "SAP SuccessFactors","SAP Ariba","Salesforce","Snowflake","Oracle Database",
+      "ServiceNow","Microsoft Dynamics 365","Microsoft Azure","Amazon Web Services",
+      "Workday","Shopify","Coupa","MuleSoft Anypoint Platform","Boomi AtomSphere",
+      "Azure Data Lake Storage","Amazon S3","Apache Kafka"
+    ];
+
+    // Synthetic portfolio sample: public product/platform names only. No employer-specific hostnames,
+    // environment IDs, project names, or internal system codes are used here.
+    var systems = [
+      "SAP Integration Suite","MuleSoft Anypoint Platform","Boomi AtomSphere",
+      "Microsoft Azure Logic Apps","AWS API Gateway","Apache Kafka",
+      "Snowflake","Salesforce","SAP S/4HANA","Oracle Database",
+      "ServiceNow","Microsoft Dynamics 365","Azure Data Lake Storage",
+      "Amazon S3","Workday","SAP Ariba"
+    ];
+
+    var adapters = ["REST","SOAP","SFTP","IDoc","RFC","OData","JDBC","HTTPS","File","AMQP","AS2"];
+    var partners = ["Customer","Vendor","Both","Internal"];
+    var sizes = ["XS","S","M","L","XL"];
+    var ranges = {
+      "XS":[20,500],
+      "S":[500,5000],
+      "M":[5000,30000],
+      "L":[12000,120000],
+      "XL":[50000,320000]
+    };
+
+    var rows = [];
+    for(var i=1;i<=count;i++){
+      var scenario = randomChoice(scenarios);
+      var size = randomChoice(sizes);
+      var sender = randomChoice(platforms);
+      var receiver = randomChoice(platforms);
+      while(receiver === sender){ receiver = randomChoice(platforms); }
+
+      var bothSap = sender.indexOf("SAP ") === 0 && receiver.indexOf("SAP ") === 0;
+      var weight = (size === "XS" || size === "S") ? "Low" : (size === "M" ? "Medium" : "High");
+      var range = ranges[size];
+
+      rows.push({
+        "Integration Scenario": scenario[0] + " " + String(i).padStart(3,"0"),
+        "Weight": weight,
+        "T-Shirt Size": size,
+        "Sender": sender,
+        "Receiver": receiver,
+        "Module": scenario[1],
+        "NON-SAP": bothSap ? "No" : "Yes",
+        "Customer-Vendor": randomChoice(partners),
+        "System": randomChoice(systems),
+        "Adapter Used": randomChoice(adapters),
+        "Delta Addition": randomChoice(["Yes","No"]),
+        "Message flows in last 6 months": String(randomInt(range[0],range[1]))
+      });
+    }
+    return rows;
+  }
+
+  document.getElementById("loadSampleBtn").addEventListener("click", function(){
+    var sampleRows = generateSampleRows(100);
+    var sampleText = rowsToTsv(sampleRows);
+    document.getElementById("csvInput").value = sampleText;
+    showMappingStatus(sampleRows,"Sample columns");
+    document.getElementById("generateBtn").click();
+  });
+
+  document.getElementById("fileInput").addEventListener("change", function(e){
+    var file=e.target.files[0];if(!file)return;var ext=(file.name.split(".").pop()||"").toLowerCase();
+    if(ext==="xlsx"||ext==="xls"){if(typeof XLSX==="undefined"){alert("Excel support could not load. Please paste from Excel or upload a CSV.");return}var reader=new FileReader();reader.onload=function(ev){try{var wb=XLSX.read(ev.target.result,{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]],matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false}),rawRows=excelRowsToObjects(matrix);document.getElementById("csvInput").value=rowsToTsv(rawRows);showMappingStatus(rawRows,"Excel columns")}catch(err){alert("I could not read this Excel file. Try saving it as .xlsx/.csv or paste the sheet directly.")}};reader.readAsArrayBuffer(file)}
+    else{var reader2=new FileReader();reader2.onload=function(ev){var text=ev.target.result;document.getElementById("csvInput").value=text;var rawRows=parseCsv(text);showMappingStatus(rawRows,"Uploaded columns")};reader2.readAsText(file)}
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    document.getElementById("csvInput").value = "";
+    document.getElementById("fileInput").value = "";
+    render([]);
+    state.selectedDomain = null;
+    state.activeRisks = {};
+    state.activeWaves = {};
+    state.search = "";
+    var s=document.getElementById("interfaceSearch"); if(s) s.value="";
+    var ms=document.getElementById("mappingStatus"); if(ms){ms.classList.remove("show");ms.innerHTML="";}
+  });
+
+  document.getElementById("generateBtn").addEventListener("click", function(){
+    var text = document.getElementById("csvInput").value.trim();
+    if(!text){ return; }
+    var raw = parseCsv(text);
+    showMappingStatus(raw,"Detected columns");
+    var rows = raw.map(normalizeRow);
+    var packages = rows.map(buildPackage);
+    state.selectedDomain = null;
+    state.activeRisks = {};
+    state.activeWaves = {};
+    state.search = "";
+    var s=document.getElementById("interfaceSearch"); if(s) s.value="";
+    render(packages);
+  });
+
+  document.getElementById("expandAllBtn").addEventListener("click", function(){
+    document.querySelectorAll(".result-body").forEach(function(b){ b.classList.add("open"); });
+  });
+
+  document.getElementById("resetFilterBtn").addEventListener("click", function(){
+    state.selectedDomain = null;
+    render(state.allPackages);
+  });
+
+  document.getElementById("exportJsonBtn").addEventListener("click", function(){
+    if(!state.packages) return;
+    var blob = new Blob([JSON.stringify(state.packages, null, 2)], { type: "application/json" });
+    downloadBlob(blob, "cpi-migration-plan.json");
+  });
+
+  document.getElementById("exportCsvBtn").addEventListener("click", function(){
+    if(!state.packages) return;
+    var header = ["Scenario","Sender","Receiver","Module","Category","Adapter","System","Size","Business Weight","Risk Score","Risk","Effort","Priority","Metadata Coverage","Size Points","Connector Points","Volume Points","External Points","Business Weight Points","Transformation Delta Points","Missing Fields Points","Category Points"];
+    var lines = [header.join(",")];
+    state.packages.forEach(function(p){
+      var b={}; p.assessment.scoreBreakdown.forEach(function(x){b[x.key]=x.points});
+      lines.push([p.row.scenario, p.row.sender, p.row.receiver, p.row.module, p.row.category, p.row.adapter, p.row.system, p.row.tshirtSize, p.row.weight, p.assessment.score, p.risk, p.effort, p.priority, p.assessment.metadataCoveragePct+"%", b.size, b.connector, b.volume, b.external, b.business, b.transformation, b.missing, b.category]
+        .map(function(v){ return '"' + String(v==null?"":v).replace(/"/g,'""') + '"'; }).join(","));
+    });
+    downloadBlob(new Blob([lines.join("\n")], { type: "text/csv" }), "cpi-migration-summary.csv");
+  });
+
+  function downloadBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+
+  var interfaceSearch = document.getElementById("interfaceSearch");
+  if(interfaceSearch){
+    interfaceSearch.addEventListener("input", function(){
+      state.search = interfaceSearch.value.trim();
+      render(state.allPackages);
+    });
+  }
+
+  render([]);
+})();
+</script>
+</body>
+</html>
